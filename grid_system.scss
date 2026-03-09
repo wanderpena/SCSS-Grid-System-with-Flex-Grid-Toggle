@@ -1,0 +1,356 @@
+// ============================
+// SISTEMA DE GRILLAS FLEXIBLE
+// Grid/Flexbox - 12 Columnas
+// ============================
+
+// Variable para cambiar entre grid y flex
+$use-css-grid: true !default; // Cambiar a false para usar flexbox
+
+// Variables del sistema
+$grid-columns: 12 !default;
+$grid-gutter-width: 1.5rem !default;
+$grid-breakpoints: (
+  xs: 0,
+  sm: 576px,
+  md: 768px,
+  lg: 992px,
+  xl: 1200px,
+  xxl: 1400px
+) !default;
+
+$container-max-widths: (
+  sm: 540px,
+  md: 720px,
+  lg: 960px,
+  xl: 1140px,
+  xxl: 1320px
+) !default;
+
+// ============================
+// MIXINS PARA MEDIA QUERIES
+// ============================
+@mixin media-breakpoint-up($name) {
+  $min: map-get($grid-breakpoints, $name);
+  @if $min != 0 {
+    @media (min-width: $min) {
+      @content;
+    }
+  } @else {
+    @content;
+  }
+}
+
+@mixin media-breakpoint-down($name) {
+  $max: map-get($grid-breakpoints, $name) - 0.02;
+  @media (max-width: $max) {
+    @content;
+  }
+}
+
+// ============================
+// CONTENEDORES
+// ============================
+.container,
+.container-fluid {
+  width: 100%;
+  padding-right: calc($grid-gutter-width * 0.5);
+  padding-left: calc($grid-gutter-width * 0.5);
+  margin-right: auto;
+  margin-left: auto;
+}
+
+.container {
+  @each $breakpoint, $container-max-width in $container-max-widths {
+    @include media-breakpoint-up($breakpoint) {
+      max-width: $container-max-width;
+    }
+  }
+}
+
+// ============================
+// SISTEMA DE FILAS
+// ============================
+.row {
+  @if $use-css-grid {
+    // CSS GRID
+    display: grid;
+    grid-template-columns: repeat($grid-columns, 1fr);
+    gap: $grid-gutter-width;
+  } @else {
+    // FLEXBOX
+    display: flex;
+    flex-wrap: wrap;
+    margin-right: calc($grid-gutter-width * -0.5);
+    margin-left: calc($grid-gutter-width * -0.5);
+  }
+}
+
+// ============================
+// SISTEMA DE COLUMNAS
+// ============================
+@if $use-css-grid {
+  // CSS GRID - Columnas base
+  [class*="col-"] {
+    min-width: 0;
+  }
+} @else {
+  // FLEXBOX - Columnas base
+  [class*="col-"] {
+    position: relative;
+    width: 100%;
+    padding-right: calc($grid-gutter-width * 0.5);
+    padding-left: calc($grid-gutter-width * 0.5);
+  }
+}
+
+// ============================
+// GENERADOR DE CLASES DE COLUMNAS
+// ============================
+@mixin make-grid-columns($columns: $grid-columns, $gutter: $grid-gutter-width, $breakpoints: $grid-breakpoints) {
+  @each $breakpoint in map-keys($breakpoints) {
+    $infix: if($breakpoint == xs, "", "-#{$breakpoint}");
+
+    @include media-breakpoint-up($breakpoint) {
+      
+      // Columnas automáticas
+      .col#{$infix} {
+        @if $use-css-grid {
+          grid-column: span $columns;
+        } @else {
+          flex: 1 0 0%;
+        }
+      }
+
+      // Columnas específicas
+      @for $i from 1 through $columns {
+        .col#{$infix}-#{$i} {
+          @if $use-css-grid {
+            grid-column: span #{$i};
+          } @else {
+            flex: 0 0 auto;
+            width: percentage(divide($i, $columns));
+          }
+        }
+      }
+
+      // Auto width
+      .col#{$infix}-auto {
+        @if $use-css-grid {
+          grid-column: span auto;
+        } @else {
+          flex: 0 0 auto;
+          width: auto;
+        }
+      }
+
+      @if not $use-css-grid {
+        // Offset classes (solo para flexbox)
+        @for $i from 0 through ($columns - 1) {
+          @if not ($infix == "" and $i == 0) {
+            .offset#{$infix}-#{$i} {
+              margin-left: if($i > 0, percentage(divide($i, $columns)), 0);
+            }
+          }
+        }
+
+        // Order classes (solo para flexbox)
+        .order#{$infix}-first { order: -1; }
+        .order#{$infix}-last { order: $columns + 1; }
+
+        @for $i from 0 through $columns {
+          .order#{$infix}-#{$i} { order: $i; }
+        }
+      }
+    }
+  }
+}
+
+// Función helper para división
+@function divide($dividend, $divisor) {
+  @return calc($dividend / $divisor);
+}
+
+// Generar todas las clases de columnas
+@include make-grid-columns();
+
+// ============================
+// CLASES ESPECÍFICAS PARA CSS GRID
+// ============================
+@if $use-css-grid {
+  // Grid areas personalizadas
+  .grid-area-1-1 { grid-area: 1 / 1; }
+  .grid-area-1-2 { grid-area: 1 / 2; }
+  .grid-area-2-1 { grid-area: 2 / 1; }
+  .grid-area-2-2 { grid-area: 2 / 2; }
+
+  // Span personalizado para filas
+  .row-span-1 { grid-row: span 1; }
+  .row-span-2 { grid-row: span 2; }
+  .row-span-3 { grid-row: span 3; }
+
+  // Posicionamiento específico
+  .grid-start-1 { grid-column-start: 1; }
+  .grid-start-2 { grid-column-start: 2; }
+  .grid-start-3 { grid-column-start: 3; }
+  
+  .grid-end-4 { grid-column-end: 4; }
+  .grid-end-6 { grid-column-end: 6; }
+  .grid-end-13 { grid-column-end: 13; }
+
+  // Centrado en grid
+  .justify-self-center { justify-self: center; }
+  .justify-self-start { justify-self: start; }
+  .justify-self-end { justify-self: end; }
+  
+  .align-self-center { align-self: center; }
+  .align-self-start { align-self: start; }
+  .align-self-end { align-self: end; }
+}
+
+// ============================
+// UTILIDADES ADICIONALES
+// ============================
+
+// No gutters
+.no-gutters {
+  @if $use-css-grid {
+    gap: 0;
+  } @else {
+    margin-right: 0;
+    margin-left: 0;
+    
+    > [class*="col-"] {
+      padding-right: 0;
+      padding-left: 0;
+    }
+  }
+}
+
+// Gutters personalizados
+.g-0 { 
+  @if $use-css-grid { gap: 0; } 
+  @else { 
+    margin-right: 0; margin-left: 0;
+    > [class*="col-"] { padding-right: 0; padding-left: 0; }
+  }
+}
+
+.g-1 { 
+  @if $use-css-grid { gap: 0.25rem; } 
+  @else { 
+    margin-right: -0.125rem; margin-left: -0.125rem;
+    > [class*="col-"] { padding-right: 0.125rem; padding-left: 0.125rem; }
+  }
+}
+
+.g-2 { 
+  @if $use-css-grid { gap: 0.5rem; } 
+  @else { 
+    margin-right: -0.25rem; margin-left: -0.25rem;
+    > [class*="col-"] { padding-right: 0.25rem; padding-left: 0.25rem; }
+  }
+}
+
+.g-3 { 
+  @if $use-css-grid { gap: 1rem; } 
+  @else { 
+    margin-right: -0.5rem; margin-left: -0.5rem;
+    > [class*="col-"] { padding-right: 0.5rem; padding-left: 0.5rem; }
+  }
+}
+
+.g-4 { 
+  @if $use-css-grid { gap: 1.5rem; } 
+  @else { 
+    margin-right: -0.75rem; margin-left: -0.75rem;
+    > [class*="col-"] { padding-right: 0.75rem; padding-left: 0.75rem; }
+  }
+}
+
+.g-5 { 
+  @if $use-css-grid { gap: 3rem; } 
+  @else { 
+    margin-right: -1.5rem; margin-left: -1.5rem;
+    > [class*="col-"] { padding-right: 1.5rem; padding-left: 1.5rem; }
+  }
+}
+
+// ============================
+// ALINEACIÓN
+// ============================
+@if not $use-css-grid {
+  // Alineación horizontal (flexbox)
+  .justify-content-start { justify-content: flex-start; }
+  .justify-content-end { justify-content: flex-end; }
+  .justify-content-center { justify-content: center; }
+  .justify-content-between { justify-content: space-between; }
+  .justify-content-around { justify-content: space-around; }
+  .justify-content-evenly { justify-content: space-evenly; }
+
+  // Alineación vertical (flexbox)
+  .align-items-start { align-items: flex-start; }
+  .align-items-end { align-items: flex-end; }
+  .align-items-center { align-items: center; }
+  .align-items-baseline { align-items: baseline; }
+  .align-items-stretch { align-items: stretch; }
+
+  // Alineación individual (flexbox)
+  .align-self-start { align-self: flex-start; }
+  .align-self-end { align-self: flex-end; }
+  .align-self-center { align-self: center; }
+  .align-self-baseline { align-self: baseline; }
+  .align-self-stretch { align-self: stretch; }
+}
+
+// ============================
+// EJEMPLO DE USO
+// ============================
+
+/*
+PARA USAR CSS GRID:
+$use-css-grid: true;
+
+PARA USAR FLEXBOX:
+$use-css-grid: false;
+
+HTML DE EJEMPLO:
+<div class="container">
+  <div class="row">
+    <div class="col-md-6">Columna 1</div>
+    <div class="col-md-6">Columna 2</div>
+  </div>
+  <div class="row">
+    <div class="col-lg-4">Columna 1</div>
+    <div class="col-lg-4">Columna 2</div>
+    <div class="col-lg-4">Columna 3</div>
+  </div>
+</div>
+
+BREAKPOINTS DISPONIBLES:
+- xs: 0px
+- sm: 576px
+- md: 768px  
+- lg: 992px
+- xl: 1200px
+- xxl: 1400px
+
+CLASES DISPONIBLES:
+- .col, .col-auto
+- .col-1 hasta .col-12
+- .col-sm-1 hasta .col-sm-12
+- .col-md-1 hasta .col-md-12
+- .col-lg-1 hasta .col-lg-12
+- .col-xl-1 hasta .col-xl-12
+- .col-xxl-1 hasta .col-xxl-12
+
+SOLO PARA FLEXBOX:
+- .offset-1 hasta .offset-11
+- .order-1 hasta .order-12
+- .order-first, .order-last
+
+SOLO PARA CSS GRID:
+- .grid-area-*
+- .row-span-*
+- .grid-start-*, .grid-end-*
+- .justify-self-*, .align-self-*
+*/
